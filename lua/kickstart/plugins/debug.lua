@@ -35,13 +35,80 @@ return {
 
       -- You can provide additional configuration to the handlers,
       -- see mason-nvim-dap README for more information
-      handlers = {},
+      handlers = {
+        function(config)
+          require('mason-nvim-dap').default_setup(config)
+        end,
+        python = function(config)
+          local function get_python()
+            -- 1) active venv
+            local venv = os.getenv 'VIRTUAL_ENV'
+            if venv and vim.fn.executable(venv .. '/bin/python') == 1 then
+              return venv .. '/bin/python'
+            end
+
+            -- 2) nearest project venv folders
+            local cwd = vim.fn.getcwd()
+            for _, name in ipairs { '.venv', 'venv', 'env' } do
+              local py = cwd .. '/' .. name .. '/bin/python'
+              if vim.fn.executable(py) == 1 then
+                return py
+              end
+            end
+
+            -- 3) Poetry
+            local poetry_venv = vim.fn.trim(vim.fn.system 'poetry env info -p')
+            if vim.v.shell_error == 0 and poetry_venv ~= '' then
+              local py = poetry_venv .. '/bin/python'
+              if vim.fn.executable(py) == 1 then
+                return py
+              end
+            end
+
+            -- 4) Pipenv
+            local pipenv_venv = vim.fn.trim(vim.fn.system 'pipenv --venv')
+            if vim.v.shell_error == 0 and pipenv_venv ~= '' then
+              local py = pipenv_venv .. '/bin/python'
+              if vim.fn.executable(py) == 1 then
+                return py
+              end
+            end
+
+            -- 5) fallback
+            return vim.fn.exepath 'python3' or vim.fn.exepath 'python' or 'python'
+          end
+
+          local py = get_python()
+
+          -- use the venv python to start debugpy
+          config.adapters = {
+            type = 'executable',
+            command = vim.fn.expand '~/.local/pipx/venvs/debugpy/bin/python',
+            args = { '-m', 'debugpy.adapter' },
+          }
+
+          -- make launch configs also resolve pythonPath per-session
+          config.configurations = {
+            {
+              type = 'python',
+              request = 'launch',
+              name = 'Launch file',
+              program = '${file}',
+              pythonPath = get_python, -- <- resolves at debug start
+              cwd = '${workspaceFolder}',
+              console = 'integratedTerminal',
+            },
+          }
+          require('mason-nvim-dap').default_setup(config)
+        end,
+      },
 
       -- You'll need to check that you have the required things installed
       -- online, please don't ask me how to install them :)
       ensure_installed = {
         -- Update this to ensure that you have the debuggers for the langs you want
         'delve',
+        'python',
       },
     }
 
@@ -50,6 +117,7 @@ return {
     vim.keymap.set('n', '<F1>', dap.step_into, { desc = 'Debug: Step Into' })
     vim.keymap.set('n', '<F2>', dap.step_over, { desc = 'Debug: Step Over' })
     vim.keymap.set('n', '<F3>', dap.step_out, { desc = 'Debug: Step Out' })
+    vim.keymap.set('n', '<F10>', dap.terminate, { desc = 'Debug: Terminate session' })
     vim.keymap.set('n', '<leader>b', dap.toggle_breakpoint, { desc = 'Debug: Toggle Breakpoint' })
     vim.keymap.set('n', '<leader>B', function()
       dap.set_breakpoint(vim.fn.input 'Breakpoint condition: ')

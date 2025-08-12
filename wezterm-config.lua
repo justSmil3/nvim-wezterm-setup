@@ -23,6 +23,7 @@ config.keys = {
     action = act.CloseCurrentPane { confirm = true },
   },
   { key = '0', mods = 'CTRL', action = act.PaneSelect },
+  { key = 'n', mods = 'SHIFT|ALT', action = act.SpawnTab 'CurrentPaneDomain' },
 }
 config.window_background_opacity = 0.9
 

@@ -724,6 +724,9 @@ require('lazy').setup({
       -- vim.o.background = 'dark'
       vim.cmd.colorscheme 'tokyonight-night'
 
+      vim.api.nvim_set_hl(0, "CursorLine", {bg = "none"})     
+      vim.api.nvim_set_hl(0, "CursorLineNr", {bg = "none"})
+
       -- You can configure highlights by doing something like:
       vim.cmd.hi 'Comment gui=none'
     end,
